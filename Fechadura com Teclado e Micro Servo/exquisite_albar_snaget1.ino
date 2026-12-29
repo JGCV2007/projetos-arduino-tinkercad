@@ -1,62 +1,69 @@
 #include <Servo.h>
 #include <Keypad.h>
 
-const byte padrao = 5;
-char senha [padrao]= {'*','5','6','2','7'};
-char idt[padrao];
-bool igual = false;
+const byte TAMANHO = 5;
+const char senha[TAMANHO] = {'*','5','6','2','7'};
+char digitado[TAMANHO];
+byte posicao = 0;
 
-const byte rows = 4;
-const byte coluns = 4;
-int ledRed = 11;
-int ledGreen = 12;
+const byte LINHAS = 4;
+const byte COLUNAS = 4;
+const int ledRed = 11;
+const int ledGreen = 12;
 Servo servo;
 
-char rowcols[rows][coluns] = {
+char teclas[LINHAS][COLUNAS] = {
   {'1','2','3','A'},
   {'4','5','6','B'},
   {'7','8','9','C'},
   {'*','0','#','D'}
 };
 
-byte rowPins [rows] = {9,8,7,6};
-byte colunsPins [coluns] = {5,4,3,2};
+byte pinosLinhas[LINHAS] = {9,8,7,6};
+byte pinosColunas[COLUNAS] = {5,4,3,2};
 
-Keypad customKeypad = Keypad(makeKeymap(rowcols),rowPins,colunsPins,rows,coluns);
+Keypad teclado = Keypad(makeKeymap(teclas), pinosLinhas, pinosColunas, LINHAS, COLUNAS);
 
-void setup(){
-  
+void setup() {
   Serial.begin(9600);
   pinMode(ledRed, OUTPUT);
   pinMode(ledGreen, OUTPUT);
-  
-  
- 
+  digitalWrite(ledRed, HIGH);
+  servo.attach(10);
+  servo.write(0);  // fechado
+  pedirSenha();
 }
 
-void loop(){
-  char leitura_teclado = customKeypad.getKey();
-	digitalWrite(ledRed, HIGH); 
- 	
-    if(leitura_teclado){
-	Serial.print(leitura_teclado);
-     
-    for(int i = 0;i<padrao; i++){
-      idt[i] = leitura_teclado;
-      
-  	}
- }
-  
-   for(int i = 0; i < padrao; i++){
-    if(idt[i] != senha[i]){
-    	igual = false;
-    }else{igual = true;}
+void loop() {
+  char tecla = teclado.getKey();
+  if (!tecla) return;
+
+  Serial.print(tecla);  // mostra a tecla digitada
+  digitado[posicao] = tecla;
+  posicao++;
+
+  if (posicao == TAMANHO) {
+    if (memcmp(digitado, senha, TAMANHO) == 0) {
+      Serial.println("\nSenha correta! Abrindo...");
+      abrir();
+    } else {
+      Serial.println("\nSenha incorreta!");
+    }
+    posicao = 0;
+    pedirSenha();
   }
-  
-  if(igual == true){
-    
-  digitalWrite(ledGreen, HIGH);
+}
+
+void pedirSenha() {
+  Serial.println("Digite a senha:");
+}
+
+void abrir() {
   digitalWrite(ledRed, LOW);
-  servo.attach(10);
-  } 
+  digitalWrite(ledGreen, HIGH);
+  servo.write(90);
+  delay(3000);
+  servo.write(0);
+  digitalWrite(ledGreen, LOW);
+  digitalWrite(ledRed, HIGH);
 }
